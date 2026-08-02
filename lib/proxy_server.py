@@ -110,6 +110,7 @@ class AsyncProxyServer:
         self.connect_host_ipv4 = connect_host_ipv4
         self.connect_host_ipv6 = connect_host_ipv6
         self._server = None
+        self._client_tasks: set[asyncio.Task] = set()
         self.resolver_source: str | None = None
         if self.connect_host_ipv4 is not None or self.connect_host_ipv6 is not None:
             resolver_afs = [af_for_address(ns) for ns in self.resolver.nameservers]
@@ -149,17 +150,28 @@ class AsyncProxyServer:
         if self._server is not None:
             self._server.close()
             await self._server.wait_closed()
+            # Cancel all in-flight client handlers so they don't
+            # try to use transports on a dying event loop.
+            for task in list(self._client_tasks):
+                task.cancel()
+            if self._client_tasks:
+                await asyncio.wait(self._client_tasks, timeout=3)
             self._server = None
 
     async def client_connected(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
+        task = asyncio.current_task()
+        if task is not None:
+            self._client_tasks.add(task)
         handler = self.handler_class(reader, writer, server=self)
         self.traffic_stats.add_connection()
         try:
             await handler.handle()
         finally:
             self.traffic_stats.remove_connection()
+            if task is not None:
+                self._client_tasks.discard(task)
 
     async def ipv4_connect(self, address: SocketAddress) -> Connection:
         local_addr = (

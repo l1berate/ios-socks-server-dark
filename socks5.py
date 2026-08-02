@@ -253,6 +253,12 @@ class ServerManager:
                 for task in [self._socks_task, self._http_task]:
                     if task and not task.done():
                         task.cancel()
+                        try:
+                            await task
+                        except asyncio.CancelledError:
+                            pass
+                # Let the event loop flush pending callbacks before shutdown
+                await asyncio.sleep(0)
 
             future = asyncio.run_coroutine_threadsafe(_stop_all(), self._loop)
             try:
