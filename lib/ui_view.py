@@ -87,59 +87,99 @@ class ProxyUIView(ui.View):
                 self._connect_iface = labeled[0]
 
     def _build_ui(self):
-        pad = 10
+        # --- Config card (proxy + connect) ---
+        self._config_card = ui.View()
+        self._config_card.background_color = "#1c1c1e"
+        self._config_card.corner_radius = 12
+        self._config_card.border_width = 0.5
+        self._config_card.border_color = "#2c2c2e"
+        self.add_subview(self._config_card)
 
-        # --- Proxy access row ---
-        self._proxy_label = _make_label("", (0, 0, 100, 36))
+        self._config_header = _make_label(
+            "CONFIGURATION", (0, 0, 100, 16), font_size=11, text_color="#8e8e93"
+        )
+        self._config_card.add_subview(self._config_header)
+
+        self._proxy_label = _make_label("", (0, 0, 100, 28), font_size=15)
         self._update_proxy_label()
-        self.add_subview(self._proxy_label)
+        self._config_card.add_subview(self._proxy_label)
 
-        self._proxy_btn = _make_button("Change", (0, 0, 70, 36), self._change_proxy)
-        self.add_subview(self._proxy_btn)
+        self._proxy_btn = _make_button(
+            "Change", (0, 0, 60, 28), self._change_proxy
+        )
+        self._config_card.add_subview(self._proxy_btn)
 
-        # --- Connect row ---
-        self._connect_label = _make_label("", (0, 0, 100, 36))
+        # Divider
+        self._config_div = ui.View()
+        self._config_div.background_color = "#2c2c2e"
+        self._config_card.add_subview(self._config_div)
+
+        self._connect_label = _make_label("", (0, 0, 100, 28), font_size=15)
         self._update_connect_label()
-        self.add_subview(self._connect_label)
+        self._config_card.add_subview(self._connect_label)
 
-        self._connect_btn = _make_button("Change", (0, 0, 70, 36), self._change_connect)
-        self.add_subview(self._connect_btn)
-
-        # --- Separator ---
-        self._sep = ui.View()
-        self._sep.background_color = "#38383a"
-        self.add_subview(self._sep)
+        self._connect_btn = _make_button(
+            "Change", (0, 0, 60, 28), self._change_connect
+        )
+        self._config_card.add_subview(self._connect_btn)
 
         # --- Status label ---
         self._status_label = _make_label(
-            "Status: Stopped", (0, 0, 100, 24), font_size=16
+            "○ Stopped", (0, 0, 100, 22), font_size=14, text_color="#8e8e93"
         )
         self.add_subview(self._status_label)
 
-        # --- Stats area ---
+        # --- Stats card ---
+        self._stats_card = ui.View()
+        self._stats_card.background_color = "#1c1c1e"
+        self._stats_card.corner_radius = 12
+        self._stats_card.border_width = 0.5
+        self._stats_card.border_color = "#2c2c2e"
+        self.add_subview(self._stats_card)
+
+        self._stats_header = _make_label(
+            "STATISTICS", (0, 0, 100, 16), font_size=11, text_color="#8e8e93"
+        )
+        self._stats_card.add_subview(self._stats_header)
+
         self._stats_text = ui.TextView()
         self._stats_text.editable = False
-        self._stats_text.font = ("<system>", 13)
-        self._stats_text.background_color = "#000000"
+        self._stats_text.font = ("Menlo", 12)
+        self._stats_text.background_color = "#1c1c1e"
         self._stats_text.text_color = "#ffffff"
-        self.add_subview(self._stats_text)
+        self._stats_card.add_subview(self._stats_text)
 
-        # --- Log area ---
+        # --- Log card ---
+        self._log_card = ui.View()
+        self._log_card.background_color = "#1c1c1e"
+        self._log_card.corner_radius = 12
+        self._log_card.border_width = 0.5
+        self._log_card.border_color = "#2c2c2e"
+        self.add_subview(self._log_card)
+
+        self._log_header = _make_label(
+            "LOG", (0, 0, 100, 16), font_size=11, text_color="#8e8e93"
+        )
+        self._log_card.add_subview(self._log_header)
+
         self._log_label = _make_label("", (0, 0, 100, 100), font_size=11)
-        self.add_subview(self._log_label)
+        self._log_card.add_subview(self._log_label)
 
-        # --- Start/Restart button ---
-        self._action_btn = _make_button("Start", (0, 0, 100, 44), self._toggle_server)
+        # --- Start/Stop button ---
+        self._action_btn = _make_button(
+            "Start", (0, 0, 100, 48), self._toggle_server
+        )
         self._action_btn.background_color = "#007AFF"
         self._action_btn.tint_color = "white"
-        self._action_btn.corner_radius = 8
+        self._action_btn.corner_radius = 12
+        self._action_btn.font = ("<system-bold>", 17)
         self.add_subview(self._action_btn)
 
         # --- Exit button ---
         self._exit_btn = _make_button("Exit", (0, 0, 100, 44), self._exit_app)
-        self._exit_btn.background_color = "#38383a"
-        self._exit_btn.tint_color = "#ffffff"
-        self._exit_btn.corner_radius = 8
+        self._exit_btn.background_color = "#1c1c1e"
+        self._exit_btn.tint_color = "#ff3b30"
+        self._exit_btn.corner_radius = 12
         self.add_subview(self._exit_btn)
 
     def _safe_area_top(self):
@@ -156,33 +196,62 @@ class ProxyUIView(ui.View):
 
     def layout(self):
         w = self.width
-        pad = 10
-        y = self._safe_area_top() + 8
+        pad = 12
+        y = self._safe_area_top() + 12
 
-        self._proxy_label.frame = (pad, y, w - 100, 36)
-        self._proxy_btn.frame = (w - 80, y, 70, 36)
-        y += 44
+        # --- Config card ---
+        card_w = w - 2 * pad
+        inner_pad = 14
+        config_h = 130
+        self._config_card.frame = (pad, y, card_w, config_h)
 
-        self._connect_label.frame = (pad, y, w - 100, 36)
-        self._connect_btn.frame = (w - 80, y, 70, 36)
-        y += 52
+        iy = inner_pad
+        self._config_header.frame = (inner_pad, iy, card_w - 2 * inner_pad, 16)
+        iy += 20
+        self._proxy_label.frame = (inner_pad, iy, card_w - 2 * inner_pad - 66, 28)
+        self._proxy_btn.frame = (card_w - inner_pad - 60, iy, 60, 28)
+        iy += 32
+        self._config_div.frame = (inner_pad, iy, card_w - 2 * inner_pad, 0.5)
+        iy += 8
+        self._connect_label.frame = (inner_pad, iy, card_w - 2 * inner_pad - 66, 28)
+        self._connect_btn.frame = (card_w - inner_pad - 60, iy, 60, 28)
 
-        self._sep.frame = (pad, y, w - 2 * pad, 1)
-        y += 10
+        y += config_h + 12
 
-        self._status_label.frame = (pad, y, w - 2 * pad, 24)
-        y += 30
+        # --- Status label ---
+        self._status_label.frame = (pad + 4, y, card_w - 8, 22)
+        y += 28
 
-        self._stats_text.frame = (pad, y, w - 2 * pad, 200)
-        y += 210
+        # --- Stats card ---
+        stats_h = 230
+        self._stats_card.frame = (pad, y, card_w, stats_h)
+        self._stats_header.frame = (inner_pad, inner_pad, card_w - 2 * inner_pad, 16)
+        self._stats_text.frame = (
+            inner_pad,
+            inner_pad + 22,
+            card_w - 2 * inner_pad,
+            stats_h - inner_pad - 28,
+        )
 
-        self._log_label.frame = (pad, y, w - 2 * pad, 100)
-        y += 110
+        y += stats_h + 12
 
-        self._action_btn.frame = (pad, y, w - 2 * pad, 44)
-        y += 50
+        # --- Log card ---
+        log_h = 110
+        self._log_card.frame = (pad, y, card_w, log_h)
+        self._log_header.frame = (inner_pad, inner_pad, card_w - 2 * inner_pad, 16)
+        self._log_label.frame = (
+            inner_pad,
+            inner_pad + 22,
+            card_w - 2 * inner_pad,
+            log_h - inner_pad - 28,
+        )
 
-        self._exit_btn.frame = (pad, y, w - 2 * pad, 44)
+        y += log_h + 16
+
+        # --- Buttons ---
+        self._action_btn.frame = (pad, y, card_w, 48)
+        y += 56
+        self._exit_btn.frame = (pad, y, card_w, 44)
 
     def touch_began(self, touch):
         """Reset idle timer and show UI on any touch."""
@@ -236,7 +305,8 @@ class ProxyUIView(ui.View):
         if self._running:
             self._stop_server_cb()
             self._running = False
-            self._status_label.text = "Status: Stopped"
+            self._status_label.text = "○ Stopped"
+            self._status_label.text_color = "#8e8e93"
             self._action_btn.title = "Start"
         else:
             if self._proxy_iface is None or self._connect_iface is None:
@@ -247,7 +317,8 @@ class ProxyUIView(ui.View):
             connect_name = self._connect_iface[1].name
             self._start_server_cb(proxy_addr, connect_addr, connect_name)
             self._running = True
-            self._status_label.text = "Status: Running"
+            self._status_label.text = "● Running"
+            self._status_label.text_color = "#30d158"
             self._action_btn.title = "Stop"
 
     def _restart_server(self):
@@ -256,7 +327,8 @@ class ProxyUIView(ui.View):
         connect_addr = self._connect_iface[1].addr.address
         connect_name = self._connect_iface[1].name
         self._start_server_cb(proxy_addr, connect_addr, connect_name)
-        self._status_label.text = "Status: Running (restarted)"
+        self._status_label.text = "● Running"
+        self._status_label.text_color = "#30d158"
 
     def _exit_app(self, sender):
         """Stop the server and close the Pythonista view."""
@@ -297,6 +369,6 @@ class ProxyUIView(ui.View):
         self._stats_text.text = "\n".join(lines)
 
         if snap["messages"]:
-            self._log_label.text = "Log:\n" + "\n".join(snap["messages"][-5:])
+            self._log_label.text = "\n".join(snap["messages"][-5:])
         if snap["errors"]:
             self._log_label.text += f"\nErrors: {snap['errors']}"
