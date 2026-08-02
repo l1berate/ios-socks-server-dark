@@ -11,11 +11,12 @@ if IS_PYTHONISTA:
     from objc_util import on_main_thread
 
 
-def _make_label(text, frame, font_size=14, alignment=None):
+def _make_label(text, frame, font_size=14, alignment=None, text_color="#ffffff"):
     lbl = ui.Label()
     lbl.text = text
     lbl.frame = frame
     lbl.font = ("<system>", font_size)
+    lbl.text_color = text_color
     if alignment is not None:
         lbl.alignment = alignment
     lbl.number_of_lines = 0
@@ -42,7 +43,7 @@ class ProxyUIView(ui.View):
     ):
         super().__init__()
         self.name = "SOCKS5 Proxy"
-        self.background_color = "white"
+        self.background_color = "#1c1c1e"
         self.stats = stats
         self._start_server_cb = start_server_cb
         self._stop_server_cb = stop_server_cb
@@ -87,7 +88,7 @@ class ProxyUIView(ui.View):
         self._update_proxy_label()
         self.add_subview(self._proxy_label)
 
-        self._proxy_btn = _make_button("변경", (0, 0, 70, 36), self._change_proxy)
+        self._proxy_btn = _make_button("Change", (0, 0, 70, 36), self._change_proxy)
         self.add_subview(self._proxy_btn)
 
         # --- Connect row ---
@@ -95,12 +96,12 @@ class ProxyUIView(ui.View):
         self._update_connect_label()
         self.add_subview(self._connect_label)
 
-        self._connect_btn = _make_button("변경", (0, 0, 70, 36), self._change_connect)
+        self._connect_btn = _make_button("Change", (0, 0, 70, 36), self._change_connect)
         self.add_subview(self._connect_btn)
 
         # --- Separator ---
         self._sep = ui.View()
-        self._sep.background_color = "#cccccc"
+        self._sep.background_color = "#38383a"
         self.add_subview(self._sep)
 
         # --- Status label ---
@@ -113,6 +114,8 @@ class ProxyUIView(ui.View):
         self._stats_text = ui.TextView()
         self._stats_text.editable = False
         self._stats_text.font = ("<system>", 13)
+        self._stats_text.background_color = "#1c1c1e"
+        self._stats_text.text_color = "#ffffff"
         self.add_subview(self._stats_text)
 
         # --- Log area ---
@@ -164,7 +167,7 @@ class ProxyUIView(ui.View):
     def _change_proxy(self, sender):
         labeled = get_labeled_interfaces()
         items = [d for d, _ in labeled]
-        choice = dialogs.list_dialog("Proxy 접근 인터페이스", items)
+        choice = dialogs.list_dialog("Proxy Access Interface", items)
         if choice is not None:
             idx = items.index(choice)
             self._proxy_iface = labeled[idx]
@@ -175,7 +178,7 @@ class ProxyUIView(ui.View):
     def _change_connect(self, sender):
         labeled = get_labeled_interfaces()
         items = [d for d, _ in labeled]
-        choice = dialogs.list_dialog("인터넷 연결 인터페이스", items)
+        choice = dialogs.list_dialog("Internet Connection Interface", items)
         if choice is not None:
             idx = items.index(choice)
             self._connect_iface = labeled[idx]
