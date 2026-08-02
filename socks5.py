@@ -14,7 +14,10 @@ from lib.http_proxy_server import AsyncHTTPProxyHandler
 from lib.proxy_server import AsyncProxyServer
 from lib.status import StatusMonitor
 
-logging.basicConfig(level=logging.ERROR)
+logging.basicConfig(
+    level=logging.ERROR,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+)
 
 LISTEN_HOST = "0.0.0.0"
 SOCKS_PORT = 9876
