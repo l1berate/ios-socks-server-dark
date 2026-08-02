@@ -136,13 +136,16 @@ class ProxyUIView(ui.View):
         self.add_subview(self._action_btn)
 
     def _safe_area_top(self):
-        """Get the top safe area inset (status bar / notch height)."""
+        """Get the top safe area inset for status bar + Dynamic Island."""
         try:
-            objc_view = ObjCInstance(self)
-            insets = objc_view.safeAreaInsets()
-            return max(insets.top, 20)  # 20pt minimum for status bar
+            # Try runtime detection first
+            insets = ObjCInstance(self).safeAreaInsets()
+            if insets.top > 0:
+                return insets.top + 8
         except Exception:
-            return 44  # fallback: standard status bar + notch
+            pass
+        # Fallback: generous padding for Dynamic Island
+        return 60
 
     def layout(self):
         w = self.width
