@@ -272,6 +272,42 @@ class ServerManager:
         self._thread = None
 
 
+# --- Background audio (prevents iOS from suspending Pythonista) ---
+
+_background_player = None
+
+
+def _start_background_audio():
+    """Play a silent audio loop to keep Pythonista alive in the background."""
+    global _background_player
+    try:
+        import os
+        import urllib.request
+
+        import sound
+
+        if not os.path.exists("silence.mp3"):
+            urllib.request.urlretrieve(
+                "http://www.xamuel.com/blank-mp3-files/1sec.mp3",
+                "silence.mp3",
+            )
+        _background_player = sound.Player("silence.mp3")
+        _background_player.number_of_loops = -1
+        _background_player.play()
+    except Exception:
+        pass  # Non-Pythonista or unavailable — silently skip
+
+
+def _stop_background_audio():
+    global _background_player
+    if _background_player:
+        try:
+            _background_player.stop()
+        except Exception:
+            pass
+        _background_player = None
+
+
 # --- Entry points ---
 
 
@@ -283,10 +319,13 @@ def run_with_ui():
     logging.getLogger().addHandler(stats)
     manager = ServerManager(stats)
 
+    _start_background_audio()
+
     def start_server(proxy_addr, connect_addr, connect_name):
         manager.start(proxy_addr, connect_addr, connect_name)
 
     def stop_server():
+        _stop_background_audio()
         manager.stop()
 
     view = ProxyUIView(
@@ -444,9 +483,11 @@ def run_console():
         await stats.render_forever()
 
     try:
+        _start_background_audio()
         asyncio.run(main())
     except KeyboardInterrupt:
         print("Shutting down.")
+        _stop_background_audio()
         wpad_server.shutdown()
 
 
