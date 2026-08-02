@@ -297,7 +297,7 @@ def run_with_ui():
         http_port=HTTP_PORT,
         wpad_port=WPAD_PORT,
     )
-    view.present("fullscreen")
+    view.present("fullscreen", hide_title_bar=True)
 
 
 def run_console():
