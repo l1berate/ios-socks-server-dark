@@ -135,6 +135,13 @@ class ProxyUIView(ui.View):
         self._action_btn.corner_radius = 8
         self.add_subview(self._action_btn)
 
+        # --- Exit button ---
+        self._exit_btn = _make_button("Exit", (0, 0, 100, 44), self._exit_app)
+        self._exit_btn.background_color = "#38383a"
+        self._exit_btn.tint_color = "#ffffff"
+        self._exit_btn.corner_radius = 8
+        self.add_subview(self._exit_btn)
+
     def _safe_area_top(self):
         """Get the top safe area inset for status bar + Dynamic Island."""
         try:
@@ -173,6 +180,9 @@ class ProxyUIView(ui.View):
         y += 110
 
         self._action_btn.frame = (pad, y, w - 2 * pad, 44)
+        y += 50
+
+        self._exit_btn.frame = (pad, y, w - 2 * pad, 44)
 
     def touch_began(self, touch):
         """Reset idle timer and show UI on any touch."""
@@ -181,9 +191,10 @@ class ProxyUIView(ui.View):
             self._show_ui()
 
     def _hide_ui(self):
-        """Hide all subviews — pure black screen."""
+        """Hide all subviews — pure black screen. Exit button stays visible."""
         for v in self.subviews:
             v.hidden = True
+        self._exit_btn.hidden = False
         self._ui_visible = False
 
     def _show_ui(self):
@@ -247,6 +258,13 @@ class ProxyUIView(ui.View):
         connect_name = self._connect_iface[1].name
         self._start_server_cb(proxy_addr, connect_addr, connect_name)
         self._status_label.text = "Status: Running (restarted)"
+
+    def _exit_app(self, sender):
+        """Stop the server and close the Pythonista view."""
+        if self._running:
+            self._stop_server_cb()
+            self._running = False
+        self.close()
 
     def update(self):
         """Called by Pythonista UI at update_interval frequency."""
