@@ -282,39 +282,85 @@ class ServerManager:
 
 
 # --- Background audio (prevents iOS from suspending Pythonista) ---
+# Uses AVAudioSession directly via objc_util because the simpler
+# sound.Player approach doesn't set the right audio session category
+# on iOS 17+, causing Pythonista to be suspended anyway.
 
 _background_player = None
+_audio_session = None
 
 
 def _start_background_audio():
-    """Play a silent audio loop to keep Pythonista alive in the background."""
-    global _background_player
+    """Play a silent audio loop to keep Pythonista alive in the background.
+
+    Configures AVAudioSessionCategoryPlayback explicitly so iOS
+    treats this as a background-capable audio session. Falls back
+    to the simpler sound.Player approach if objc_util is unavailable.
+    """
+    global _background_player, _audio_session
     try:
         import os
         import urllib.request
-
-        import sound
 
         if not os.path.exists("silence.mp3"):
             urllib.request.urlretrieve(
                 "http://www.xamuel.com/blank-mp3-files/1sec.mp3",
                 "silence.mp3",
             )
-        _background_player = sound.Player("silence.mp3")
-        _background_player.number_of_loops = -1
-        _background_player.play()
+
+        # Try the objc_util approach first (proper background audio session)
+        try:
+            from objc_util import ObjCClass
+
+            AVAudioSession = ObjCClass("AVAudioSession")
+            AVPlayer = ObjCClass("AVPlayer")
+            AVPlayerItem = ObjCClass("AVPlayerItem")
+            NSURL = ObjCClass("NSURL")
+
+            _audio_session = AVAudioSession.sharedInstance()
+            # AVAudioSessionCategoryPlayback = background-capable
+            # option 1 = MixWithOthers (don't interrupt other audio)
+            _audio_session.setCategory_withOptions_error_(
+                "AVAudioSessionCategoryPlayback", 1, None
+            )
+            _audio_session.setActive_error_(True, None)
+
+            url = NSURL.fileURLWithPath_(
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), "silence.mp3")
+            )
+            item = AVPlayerItem.playerItemWithURL_(url)
+            _background_player = AVPlayer.alloc().initWithPlayerItem_(item)
+            # AVPlayerActionAtItemEndNone = keep session alive after track ends
+            _background_player.setActionAtItemEnd_(2)
+            _background_player.play()
+        except Exception:
+            # objc_util not available — fall back to sound.Player
+            import sound
+
+            _background_player = sound.Player("silence.mp3")
+            _background_player.number_of_loops = -1
+            _background_player.play()
     except Exception:
         pass  # Non-Pythonista or unavailable — silently skip
 
 
 def _stop_background_audio():
-    global _background_player
+    global _background_player, _audio_session
     if _background_player:
         try:
             _background_player.stop()
         except Exception:
-            pass
+            try:
+                _background_player.pause()
+            except Exception:
+                pass
         _background_player = None
+    if _audio_session:
+        try:
+            _audio_session.setActive_error_(False, None)
+        except Exception:
+            pass
+        _audio_session = None
 
 
 # --- Entry points ---
