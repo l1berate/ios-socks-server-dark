@@ -191,10 +191,9 @@ class ProxyUIView(ui.View):
             self._show_ui()
 
     def _hide_ui(self):
-        """Hide all subviews — pure black screen. Exit button stays visible."""
+        """Hide all subviews — pure black screen. Tap anywhere to wake."""
         for v in self.subviews:
             v.hidden = True
-        self._exit_btn.hidden = False
         self._ui_visible = False
 
     def _show_ui(self):
