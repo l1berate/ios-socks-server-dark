@@ -297,21 +297,7 @@ def run_with_ui():
         http_port=HTTP_PORT,
         wpad_port=WPAD_PORT,
     )
-    view.present("fullscreen")
-
-    # Darken the navigation bar via objc_util
-    from objc_util import ObjCInstance, on_main_thread
-
-    @on_main_thread
-    def darken_nav_bar():
-        nav_controller = ObjCInstance(view).navigationController()
-        if nav_controller:
-            nav_bar = nav_controller.navigationBar()
-            if nav_bar:
-                nav_bar.setBarStyle_(1)  # 1 = black/dark
-                nav_bar.setTranslucent_(False)
-
-    darken_nav_bar()
+    view.present("fullscreen", hide_title_bar=True)
 
 
 def run_console():

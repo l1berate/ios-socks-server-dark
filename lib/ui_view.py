@@ -8,7 +8,7 @@ if IS_PYTHONISTA:
     import ui
     import dialogs
     import console
-    from objc_util import on_main_thread
+    from objc_util import on_main_thread, ObjCInstance
 
 
 def _make_label(text, frame, font_size=14, alignment=None, text_color="#ffffff"):
@@ -43,7 +43,7 @@ class ProxyUIView(ui.View):
     ):
         super().__init__()
         self.name = "SOCKS5 Proxy"
-        self.background_color = "#1c1c1e"
+        self.background_color = "#000000"
         self.stats = stats
         self._start_server_cb = start_server_cb
         self._stop_server_cb = stop_server_cb
@@ -56,13 +56,19 @@ class ProxyUIView(ui.View):
         self._proxy_iface = None
         self._connect_iface = None
 
+        # Auto-hide UI
+        self._idle_seconds = 0
+        self._ui_visible = True
+
         # Detect interfaces and pick defaults
         self._refresh_and_set_defaults()
 
         # Keep screen on
         on_main_thread(console.set_idle_timer_disabled)(True)
 
+        self.touch_enabled = True
         self._build_ui()
+        self._all_subviews = list(self.subviews)
         self.update_interval = 1.0
 
     def _refresh_and_set_defaults(self):
@@ -114,7 +120,7 @@ class ProxyUIView(ui.View):
         self._stats_text = ui.TextView()
         self._stats_text.editable = False
         self._stats_text.font = ("<system>", 13)
-        self._stats_text.background_color = "#1c1c1e"
+        self._stats_text.background_color = "#000000"
         self._stats_text.text_color = "#ffffff"
         self.add_subview(self._stats_text)
 
@@ -129,10 +135,19 @@ class ProxyUIView(ui.View):
         self._action_btn.corner_radius = 8
         self.add_subview(self._action_btn)
 
+    def _safe_area_top(self):
+        """Get the top safe area inset (status bar / notch height)."""
+        try:
+            objc_view = ObjCInstance(self)
+            insets = objc_view.safeAreaInsets()
+            return max(insets.top, 20)  # 20pt minimum for status bar
+        except Exception:
+            return 44  # fallback: standard status bar + notch
+
     def layout(self):
         w = self.width
         pad = 10
-        y = 10
+        y = self._safe_area_top() + 8
 
         self._proxy_label.frame = (pad, y, w - 100, 36)
         self._proxy_btn.frame = (w - 80, y, 70, 36)
@@ -155,6 +170,24 @@ class ProxyUIView(ui.View):
         y += 110
 
         self._action_btn.frame = (pad, y, w - 2 * pad, 44)
+
+    def touch_began(self, touch):
+        """Reset idle timer and show UI on any touch."""
+        self._idle_seconds = 0
+        if not self._ui_visible:
+            self._show_ui()
+
+    def _hide_ui(self):
+        """Hide all subviews — pure black screen."""
+        for v in self.subviews:
+            v.hidden = True
+        self._ui_visible = False
+
+    def _show_ui(self):
+        """Show all UI elements again."""
+        for v in self.subviews:
+            v.hidden = False
+        self._ui_visible = True
 
     def _update_proxy_label(self):
         display = self._proxy_iface[0] if self._proxy_iface else "None"
@@ -214,8 +247,15 @@ class ProxyUIView(ui.View):
 
     def update(self):
         """Called by Pythonista UI at update_interval frequency."""
+        # Auto-hide: count idle seconds
+        if self._running and self._ui_visible:
+            self._idle_seconds += 1
+            if self._idle_seconds >= 30:
+                self._hide_ui()
+
         if not self._running:
             return
+
         snap = self.stats.get_snapshot()
         megabit = 1024 * 1024 / 8
         megabyte = 1024 * 1024
